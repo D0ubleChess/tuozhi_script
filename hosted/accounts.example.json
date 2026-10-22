@@ -1,0 +1,14 @@
+{
+  "accounts": [
+    {
+      "name": "alice",
+      "mode": "headed",
+      "startUrl": "https://<学校子域>.tuozhikj.com/user/node?nodeId=900001"
+    },
+    {
+      "name": "bob",
+      "mode": "attach",
+      "cdpEndpoint": "http://127.0.0.1:9222"
+    }
+  ]
+}
