@@ -1,0 +1,14 @@
+# 本地 OCR 服务依赖（tools/ocr-server.py）
+#
+# 注意：numpy / onnxruntime / Pillow / opencv 都是 ddddocr 的**传递依赖**，
+#       pip 会自动装，这里显式钉版本只是为了复现本次验证过的环境。
+#       安装体积约 350 MB，其中 opencv ~119 MB、onnxruntime ~80 MB、ddddocr 模型 ~85 MB。
+#
+# 安装：python3 -m pip install -r requirements.txt
+# 或一键：bash tools/setup-ocr.sh
+ddddocr==1.6.1
+Pillow==13.0.0
+onnxruntime==1.31.0
+numpy==2.5.4
+# eval-ocr.py 的开运算对比也用它；ddddocr 本来就会带上，无需单独取舍
+opencv-python==5.0.0.93

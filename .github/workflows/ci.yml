@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static-and-offline:
+    name: 静态检查 + 离线测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装测试依赖
+        run: npm ci
+
+      - name: 静态检查（语法 / 版本一致性 / 面板控件绑定 / 凭据残留）
+        run: npm run check
+
+      - name: 安全隔离测试
+        run: npm run test:offline
+
+  ocr-server:
+    name: OCR 服务边界测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: 安装依赖
+        run: python -m pip install -r requirements.txt
+
+      - name: 运行测试
+        run: python -m unittest discover -s test -p 'test_*.py' -v
+
+  # 浏览器端 mock 测试需要 Chromium，本地执行：
+  #   npm run test:browser
+  # 或用系统已安装的 Chrome：
+  #   PLAYWRIGHT_CHANNEL=chrome npm run test:browser
+  #
+  # 未放进 CI 的原因：playwright-core 不带浏览器安装器，
+  # 在 runner 上额外拉取 Chromium 会让流水线变慢且脆弱。
+  # 如需启用，取消下面注释即可：
+  #
+  # browser:
+  #   name: 浏览器端 mock 测试
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: '20' }
+  #     - run: npm ci
+  #     - run: PLAYWRIGHT_CHANNEL=chrome npm run test:browser

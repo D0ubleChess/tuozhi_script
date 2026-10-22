@@ -1,0 +1,32 @@
+# 依赖与虚拟环境
+node_modules/
+.venv/
+venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 样本采集的调试产物（本机特有，不入库）
+tools/captcha-samples/collected/
+
+# 本地配置与密钥
+.env
+.env.*
+!.env.example
+*.pem
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# 测试与日志产物
+playwright-report/
+test-results/
+*.log
+npm-debug.log*
