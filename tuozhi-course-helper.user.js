@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         拓知课堂 · 网课助手（无感播放 / 自动下一集 / 验证码识别）
 // @namespace    https://github.com/LaochenFEIZHAI/tuozhi_script
-// @version      1.3.0
+// @version      1.4.1
 // @description  无感后台播放、自动切换下一集、自动识别并填入验证码（图片验证码 + 点选验证码）。进入播放页点右下角开关激活。
 // @author       you
 // @match        https://*.tuozhikj.com/*
+// @match        https://*.xinghanjjkj.com/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
@@ -38,7 +39,7 @@
     const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
     const D = W.document;
 
-    const VERSION = '1.3.0';
+    const VERSION = '1.4.1';
     const NS = 'tzh';
     const LS_KEY = NS + '_cfg_v1';
     const LS_NODES = NS + '_nodes_v1';
@@ -1362,6 +1363,10 @@
     let pauseResumeTimes = []; // 最近一分钟自动恢复的时刻，用来发现「和用户抢暂停」
 
     function nodeIdFromUrl() {
+        // 只有学时播放页才有资格解析 nodeId。
+        // 同源白牌部署另有公开课 /node?courseId=&nodeId=，它同样带 nodeId 但不产生任何学时，
+        // 若放进来会让面板和看板把它当成可记录的章节。
+        if (!isPlayPage()) return '';
         const m = location.search.match(/[?&]nodeId=(\d+)/);
         return m ? m[1] : '';
     }
@@ -1422,7 +1427,7 @@
             if (cid && cache[cid] && cache[cid].length > 1) {
                 ids = cache[cid]; why = '缓存目录';
             } else if (cid) {
-                for (const u of ['/mo_course/chapter/' + cid, '/course/chapter/' + cid]) {
+                for (const u of ['/mo_course/chapter/' + cid, '/course/chapter/' + cid, '/user/course/chapter?courseId=' + cid]) {
                     try {
                         const r = await W.fetch(u, { credentials: 'include' });
                         const html = await r.text();
@@ -1462,7 +1467,7 @@
     /** 服务端是否已判定这一节「学完」（#study-state == 2；video.js 里 loged=(studyState==2) 就是已完成） */
     async function isNodeComplete(nodeId) {
         try {
-            const r = await W.fetch('/user/node?nodeId=' + nodeId, { credentials: 'include' });
+            const r = await W.fetch(playerUrl(nodeId), { credentials: 'include' });
             const html = await r.text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
             const el = doc.getElementById('study-state');
@@ -1476,28 +1481,13 @@
      */
     let progressCache = null;   // { at, total, done, left, leftSec, rows:[{name,done,watched,duration,state}] }
 
-    async function fetchProgress() {
-        const cid = courseIdOf();
-        if (!cid) return null;
-        const r = await W.fetch('/user/study_record?courseId=' + cid, { credentials: 'include' });
-        const html = await r.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const rows = [];
-        const toSec = s => {
-            const m = String(s || '').match(/(\d+):(\d+):(\d+)/);
-            return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
-        };
-        doc.querySelectorAll('table tr').forEach(tr => {
-            const td = [...tr.children].map(x => x.textContent.trim());
-            if (td.length < 7) return;
-            const state = td[6] || '';
-            if (!/^(已学|未学)/.test(state)) return;              // 跳过表头/其它行
-            rows.push({
-                name: td[0], watched: toSec(td[4]), duration: toSec(td[5]),
-                state: state, done: /^已学/.test(state)
-            });
-        });
-        if (!rows.length) return null;
+    /** "HH:MM:SS" / "MM:SS" → 秒 */
+    function hmsToSec(text) {
+        const m = String(text || '').trim().match(/^(?:(\d+):)?(\d+):(\d+)$/);
+        return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+    }
+
+    function summarizeProgress(rows) {
         const done = rows.filter(r => r.done).length;
         const left = rows.filter(r => !r.done);
         progressCache = {
@@ -1506,6 +1496,66 @@
             rows: rows
         };
         return progressCache;
+    }
+
+    /**
+     * 同源白牌部署把学习记录改成 AJAX JSON（服务端不再直出 <table>），
+     * 旧的表格解析在这里必然拿到空结果。这个接口反而更准：
+     * 直接给出已累计秒数、视频总长、进度与状态。
+     * 返回 null 表示"该站没有这个接口"，由调用方回退到 HTML 解析。
+     */
+    async function fetchProgressJson(cid) {
+        try {
+            const url = '/user/study_record.json?courseId=' + encodeURIComponent(cid) + '&_=' + Date.now();
+            const r = await W.fetch(url, {
+                credentials: 'include',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/javascript, */*; q=0.01' }
+            });
+            if (!r || !r.ok) return null;
+            const j = await r.json();
+            if (!j || j.status === false || !Array.isArray(j.list) || !j.list.length) return null;
+            const strip = v => String(v == null ? '' : v).replace(/<[^>]*>/g, '').trim();
+            const rows = j.list.map(it => {
+                const state = strip(it.state);
+                return {
+                    id: String(it.id == null ? '' : it.id),
+                    name: strip(it.name),
+                    watched: Number(it.duration) || 0,      // duration = 已累计秒数
+                    duration: hmsToSec(it.videoDuration),   // videoDuration = 视频总长
+                    state: state,
+                    done: /^已学/.test(state)
+                };
+            }).filter(row => row.name);
+            return rows.length ? summarizeProgress(rows) : null;
+        } catch (_) {
+            return null;      // 404 / 非 JSON / 网络错误 —— 交给 HTML 兜底
+        }
+    }
+
+    async function fetchProgress() {
+        const cid = courseIdOf();
+        if (!cid) return null;
+
+        // 优先走 JSON：新版记录表是 AJAX 下发，服务端直出的 <table> 只是空壳
+        const viaJson = await fetchProgressJson(cid);
+        if (viaJson) return viaJson;
+
+        // 旧站兜底：服务端直出表格
+        const r = await W.fetch('/user/study_record?courseId=' + cid, { credentials: 'include' });
+        const html = await r.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const rows = [];
+        doc.querySelectorAll('table tr').forEach(tr => {
+            const td = [...tr.children].map(x => x.textContent.trim());
+            if (td.length < 7) return;
+            const state = td[6] || '';
+            if (!/^(已学|未学)/.test(state)) return;              // 跳过表头/占位行
+            rows.push({
+                name: td[0], watched: hmsToSec(td[4]), duration: hmsToSec(td[5]),
+                state: state, done: /^已学/.test(state)
+            });
+        });
+        return rows.length ? summarizeProgress(rows) : null;
     }
 
     function fmtHMS(sec) {
@@ -1534,7 +1584,7 @@
         const { next, why } = await findNextNode();
         if (next) {
             pushLog('下一集 → ' + next + '（' + why + '）');
-            location.href = '/user/node?nodeId=' + next;
+            location.href = playerUrl(next);
             return true;
         }
         pushLog('没有下一集：' + why);
@@ -2101,6 +2151,92 @@
         GM_registerMenuCommand('清空章节缓存', () => { gmSet(LS_NODES, {}); pushLog('章节缓存已清空'); });
     }
 
+    /* ======================= 9b. 控制台接口（配置下发 / 命令） =======================
+     * 为什么必须有 applyConfig：CFG 是启动时的闭包副本，往 GM 存储里写不会影响已在跑的实例。
+     * 键白名单与 console/plugins/tuozhi-tuozhikj/driver.js 的 APPLICABLE 保持一致 ——
+     * 两边各校验一次：控制台防 UI 传错键，这里防控制台被改坏或插件版本不匹配。
+     */
+    const APPLICABLE = Object.freeze([
+        'autoStart', 'mute', 'speed', 'autoNext', 'keepPlaying', 'fixStudyTime', 'fastMode',
+        'solveCaptcha', 'loginAutoSubmit', 'ocrMode', 'ocrLocalUrl', 'ocrLocalToken',
+        'ocrBase', 'ocrKey', 'ocrModel', 'ocrStyle', 'ocrCharsetFix',
+        'autoEscape', 'mouseForge'
+    ]);
+
+    function applyConfig(patch) {
+        const applied = [], rejected = [];
+        if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+            return { applied, rejected: [{ key: '(patch)', reason: 'not-an-object' }] };
+        }
+        for (const key of Object.keys(patch)) {
+            if (!APPLICABLE.includes(key)) { rejected.push({ key, reason: 'not-whitelisted' }); continue; }
+            let v = patch[key];
+            const kind = typeof DEFAULTS[key];
+            if (key === 'speed') {
+                const n = Number(v);
+                if (!Number.isFinite(n) || n < 0.25 || n > 16) { rejected.push({ key, reason: 'out-of-range' }); continue; }
+                v = n;
+            } else if (kind === 'boolean') {
+                if (typeof v !== 'boolean') { rejected.push({ key, reason: 'expected-boolean' }); continue; }
+            } else if (kind === 'number') {
+                const n = Number(v);
+                if (!Number.isFinite(n) || n < 0) { rejected.push({ key, reason: 'expected-number' }); continue; }
+                v = n;
+            } else if (typeof v !== 'string') {
+                rejected.push({ key, reason: 'expected-string' }); continue;
+            }
+            CFG[key] = v;
+            applied.push(key);
+        }
+        if (applied.length) {
+            try { saveCfg(); } catch (e) { pushLog('保存配置失败：' + e.message); }
+            try { onCfgChange(); } catch (e) { pushLog('应用配置时出错：' + e.message); }
+        }
+        return { applied, rejected };
+    }
+
+    /**
+     * 当前播放页的路由形态决定下一节的 URL。
+     * 已选课程的播放页是 /user/node?nodeId=；同源白牌部署若把播放页挂在 /node 下，
+     * 这里会自动跟随，不用改驱动。
+     */
+    function playerUrl(nodeId) {
+        const cid = courseIdOf();
+        if (/^\/user\/node/.test(location.pathname)) return '/user/node?nodeId=' + encodeURIComponent(nodeId);
+        return '/node?nodeId=' + encodeURIComponent(nodeId) + (cid ? '&courseId=' + encodeURIComponent(cid) : '');
+    }
+
+    async function command(name, args) {
+        switch (String(name || '')) {
+            case 'next': {
+                if (!ACTIVE) return { ok: false, reason: 'inactive' };
+                const cur = nodeIdFromUrl() || (D.getElementById('video-nodeId') || {}).value || '';
+                if (!cur) return { ok: false, reason: 'no-node' };
+                const complete = await isNodeComplete(cur);
+                if (!complete) return { ok: false, reason: 'locked', detail: '服务端尚未判定本节学完' };
+                const r = await findNextNode();
+                if (!r.next) return { ok: false, reason: 'no-next', detail: r.why };
+                location.href = playerUrl(r.next);
+                return { ok: true, next: r.next, why: r.why };
+            }
+            case 'discoverCourses': {
+                const p = await fetchProgress();
+                if (!p) return { ok: false, reason: 'no-progress' };
+                return {
+                    ok: true, courseId: courseIdOf(), total: p.total, done: p.done,
+                    rows: p.rows.map(x => ({ id: x.id || null, name: x.name, watched: x.watched, duration: x.duration, done: x.done }))
+                };
+            }
+            case 'solveCaptcha': {
+                if (!captchaOpen()) return { ok: false, reason: 'no-captcha' };
+                await handleImageCaptcha();
+                return { ok: true };
+            }
+            default:
+                return { ok: false, reason: 'unknown-command' };
+        }
+    }
+
     // 页面可见的诊断接口：无凭据、无配置引用、无发起特权请求的方法。
     function publicState() {
         return Object.freeze({
@@ -2112,7 +2248,10 @@
     try {
         Object.defineProperty(W, '__tzh', { configurable: true, writable: false, value: Object.freeze({
             version: VERSION, state: publicState, diag: collectDiag,
-            logs: () => Object.freeze(LOGS.slice()), config: publicConfigSnapshot
+            logs: () => Object.freeze(LOGS.slice()), config: publicConfigSnapshot,
+            /* 控制台接口：applyConfig 改的是运行中的 CFG，command 是受控动作。
+             * 两者都只接受白名单/固定命令名，不接受任意表达式。 */
+            applyConfig: applyConfig, command: command
         }) });
     } catch (_) { }
 

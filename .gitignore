@@ -30,3 +30,8 @@ playwright-report/
 test-results/
 *.log
 npm-debug.log*
+
+# 控制台（console/）：构建产物与自检运行期目录
+console/plugins/tuozhi-tuozhikj/engine.js
+console/test/.smoke-runtime/
+console/test/.app-smoke-runtime/

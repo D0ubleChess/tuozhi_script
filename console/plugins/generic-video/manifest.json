@@ -1,0 +1,46 @@
+{
+  "apiVersion": 1,
+  "id": "generic-video",
+  "name": "通用网页播放器",
+  "version": "1.0.0",
+  "description": "没有专用驱动的平台走这一档：只做账号隔离与页面嵌入，看板靠嗅探 <video> / requestAnimationFrame 被动统计本地播放时长。不自动跳转、不碰验证码、不代填登录。",
+  "match": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "startUrl": "",
+  "driver": null,
+  "extends": null,
+  "capabilities": {
+    "autoPlay": false,
+    "autoNext": false,
+    "progressReport": false,
+    "autoLogin": false,
+    "captcha": [],
+    "courseDiscovery": false
+  },
+  "toggles": [
+    {
+      "key": "idleTimeout",
+      "type": "number",
+      "label": "空闲休眠（分钟）",
+      "help": "页面无播放且无操作超过该时长后，挂起该账号的视图以省内存。0 表示不休眠。",
+      "default": 15,
+      "group": "通用",
+      "risk": "none",
+      "minimum": 0,
+      "maximum": 240,
+      "step": 5
+    },
+    {
+      "key": "muteOnHide",
+      "type": "boolean",
+      "label": "切走时静音",
+      "help": "切换到别的账号标签时把该页静音，避免多路声音叠在一起。",
+      "default": true,
+      "group": "通用",
+      "risk": "none"
+    }
+  ],
+  "notes": "match 为全通配，永远是兜底档：只有在没有任何专用插件命中当前 URL 时才会选用。控制台必须保证它排在最末位，且不可禁用。"
+}

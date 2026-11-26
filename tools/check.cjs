@@ -4,13 +4,14 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
 const files = ['tuozhi-course-helper.user.js', 'test/e2e.js', 'test/live-smoke.js', 'test/live-e2e.js',
-  'test/runtime.cjs', 'test/test-hooks.cjs', 'test/security.test.cjs'];
+  'test/runtime.cjs', 'test/test-hooks.cjs', 'test/security.test.cjs',
+  'test/console-hooks.test.cjs', 'test/e2e-xinghan.js'];
 for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status || 1);
   console.log('syntax OK:', file);
 }
-for (const sh of ['tools/setup-ocr.sh', 'tools/start-ocr.sh', 'tools/fetch-license.sh']) {
+for (const sh of ['tools/setup-ocr.sh', 'tools/start-ocr.sh']) {
   const result = spawnSync('bash', ['-n', path.join(root, sh)], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status || 1);
   console.log('shell syntax OK:', sh);
@@ -35,3 +36,24 @@ for (const key of ['loginUser', 'loginPass', 'loginAutofill']) {
 }
 console.log('no script-stored credentials OK');
 console.log('release metadata and test-hook separation OK');
+
+/* 控制台插件：清单契约 + 驱动语法。放在这里而不是单独的 CI 步骤，
+ * 是因为插件清单一旦不合契约，控制台要到启动时才失败，代价比构建时报错高得多。 */
+const pluginsDir = path.join(root, 'console', 'plugins');
+if (fs.existsSync(pluginsDir)) {
+  const drivers = [];
+  for (const dir of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const manifestPath = path.join(pluginsDir, dir.name, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) continue;
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (typeof manifest.driver === 'string') drivers.push(path.join(pluginsDir, dir.name, manifest.driver));
+  }
+  for (const file of drivers) {
+    const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+    if (result.status !== 0) process.exit(result.status || 1);
+    console.log('syntax OK:', path.relative(root, file));
+  }
+  const result = spawnSync(process.execPath, [path.join(root, 'console', 'tools', 'validate-plugins.cjs')], { stdio: 'inherit' });
+  if (result.status !== 0) process.exit(result.status || 1);
+}

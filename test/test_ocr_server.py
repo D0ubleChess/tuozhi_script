@@ -101,11 +101,13 @@ class OCRBoundaryTests(unittest.TestCase):
     def test_origin_suffix_matching(self):
         # 任意子域都放行：各校子域前缀不同，不写死
         for origin in ('https://demo.tuozhikj.com', 'https://another-school.tuozhikj.com',
+                       'https://demo.xinghanjjkj.com', 'https://another-tenant.xinghanjjkj.com',
                        'https://a.b.tuozhikj.com', 'https://tuozhikj.com'):
             with self.subTest(origin=origin):
                 self.assertEqual(self.request('GET', '/health', headers={'Origin': origin})[0], 200)
         # 后缀伪装必须拒绝（eviltuozhikj.com 不是 tuozhikj.com 的子域）
         for origin in ('https://eviltuozhikj.com', 'https://tuozhikj.com.evil.example',
+                       'https://evilxinghanjjkj.com', 'https://xinghanjjkj.com.evil.example',
                        'https://attacker.example'):
             with self.subTest(origin=origin):
                 self.assertEqual(self.request('GET', '/health', headers={'Origin': origin})[0], 403)

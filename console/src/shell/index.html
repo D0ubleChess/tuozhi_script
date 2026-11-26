@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 内嵌页面是本机唯一的外部内容来源，shell 自己不需要任何网络能力 -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;">
+    <title>网课控制台</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span class="brand-name">网课控制台</span>
+        </div>
+
+        <nav class="tabs" id="tabs" aria-label="视图切换">
+            <button class="tab tab-active" data-view="dashboard" type="button">
+                <span class="tab-dot"></span><span class="tab-label">看板</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="meta-line" id="plugin-summary">插件加载中…</div>
+            <div class="meta-line meta-dim" id="layout-summary">—</div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <h1 class="topbar-title" id="view-title">看板</h1>
+            <div class="topbar-actions">
+                <span class="pill" id="pill-mode">看板模式</span>
+            </div>
+        </header>
+
+        <!--
+          这块区域是"内容区"。账号视图由主进程按这块的矩形原生叠加在上面，
+          所以它内部不能放任何需要被看见的东西 —— 切换账号时会整块被盖住。
+          布局常量只存在于本文件的 CSS 里，主进程不复制任何尺寸。
+        -->
+        <section class="stage" id="stage" aria-label="内容区">
+            <div class="dashboard" id="dashboard">
+
+                <div class="cards">
+                    <article class="card">
+                        <div class="card-label">今日学时</div>
+                        <div class="card-value" id="m-today">—</div>
+                        <div class="card-sub">所有账号合计</div>
+                    </article>
+                    <article class="card">
+                        <div class="card-label">完成章节</div>
+                        <div class="card-value" id="m-done">—</div>
+                        <div class="card-sub">今日新增</div>
+                    </article>
+                    <article class="card">
+                        <div class="card-label">活跃账号</div>
+                        <div class="card-value" id="m-active">—</div>
+                        <div class="card-sub">有播放或在线的</div>
+                    </article>
+                    <article class="card">
+                        <div class="card-label">待处理</div>
+                        <div class="card-value" id="m-alerts">—</div>
+                        <div class="card-sub">需要人工介入</div>
+                    </article>
+                </div>
+
+                <section class="panel">
+                    <h2 class="panel-title">账号</h2>
+                    <div class="account-list" id="account-list">
+                        <p class="empty">还没有账号。配置文件位于用户数据目录下的 accounts.json。</p>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2 class="panel-title">趋势 / 导出</h2>
+                    <p class="empty">
+                        按天趋势与 CSV 导出在后续步骤接入（依赖 metrics-store 落盘）。
+                        此处先留位，不做假图。
+                    </p>
+                </section>
+
+            </div>
+        </section>
+    </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

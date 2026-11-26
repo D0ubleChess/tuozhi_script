@@ -1,0 +1,16 @@
+node_modules/
+dist/
+
+# engine.js 是构建产物，由 prestart / prebuild 自动生成（见 tools/build-engine.cjs）。
+# 不入库的理由：它是用户脚本的派生物，入库就等于允许两份源码并存并静默漂移。
+# 不构成"克隆后跑不起来"的摩擦，因为 prestart 会自动构建。
+plugins/tuozhi-tuozhikj/engine.js
+
+# 自检与探针的临时运行期目录（userData / cache / temp 都被重定向到这里）
+test/.smoke-runtime/
+test/.app-smoke-runtime/
+
+# 受限环境里装 Electron 时用过的临时缓存
+.npm-cache/
+.home/
+.electron-cache/

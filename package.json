@@ -1,6 +1,6 @@
 {
   "name": "tuozhi-course-helper",
-  "version": "1.3.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Userscript with offline regression and a loopback OCR adapter",
   "engines": {
@@ -8,11 +8,12 @@
   },
   "scripts": {
     "check": "node tools/check.cjs",
-    "test": "node --test test/security.test.cjs && node test/e2e.js",
-    "test:offline": "node --test test/security.test.cjs",
+    "test": "node --test test/security.test.cjs test/console-hooks.test.cjs && node test/e2e.js && node test/e2e-xinghan.js",
+    "test:offline": "node --test test/security.test.cjs test/console-hooks.test.cjs",
     "test:browser": "node test/e2e.js",
     "test:live:smoke": "node test/live-smoke.js",
-    "test:live:e2e": "node test/live-e2e.js"
+    "test:live:e2e": "node test/live-e2e.js",
+    "test:tenant": "node test/e2e-xinghan.js"
   },
   "devDependencies": {
     "playwright-core": "1.63.0-alpha-2026-08-05"

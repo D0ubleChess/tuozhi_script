@@ -1,0 +1,27 @@
+{
+  "name": "tuozhi-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "网课控制台：内嵌真实网页 + 跨账号看板 + 平台插件",
+  "main": "src/main/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:engine": "node tools/build-engine.cjs",
+    "check:plugins": "node tools/validate-plugins.cjs",
+    "test": "node --test \"test/*.test.cjs\"",
+    "prestart": "npm run build:engine",
+    "start": "electron .",
+    "prebuild": "npm run build:engine",
+    "build": "electron-builder",
+    "smoke:inject": "electron test/smoke-electron.cjs",
+    "smoke:app": "electron . --smoke",
+    "shoot:ui": "node tools/shoot-ui.cjs",
+    "verify": "npm run check:plugins && npm test && npm run smoke:inject && npm run smoke:app"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.15.3"
+  }
+}

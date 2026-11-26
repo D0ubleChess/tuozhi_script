@@ -1,0 +1,23 @@
+{
+  "apiVersion": 1,
+  "id": "xinghan-course",
+  "name": "星瀚课堂",
+  "version": "1.0.0",
+  "description": "与拓知课堂同源的白牌部署：播放器脚本、样式表、学时上报接口与反作弊逻辑均字节相同，仅门户模板与租户域名不同。本插件继承拓知驱动，不复制代码。",
+  "match": [
+    "https://*.xinghanjjkj.com/*"
+  ],
+  "startUrl": "https://{{school}}.xinghanjjkj.com/",
+  "extends": "tuozhi-tuozhikj",
+  "capabilities": {
+    "autoPlay": true,
+    "autoNext": true,
+    "progressReport": true,
+    "autoLogin": true,
+    "captcha": [
+      "image"
+    ],
+    "courseDiscovery": true
+  },
+  "notes": "探测结论（2026-11，静态 + 登录后运行时双重验证）：/static/user/js/video.js、/static/user/css/style.css、/static/home/js/video.js 三份文件与父级完全同哈希。已选课程的播放页实测为 /user/node?nodeId=，DOM 与父级一致：#study-state=1、#sign(32)/#appId(16)/#nonce(32)/#timestamp(10) 齐全、#video-nodeId 存在、#videoContent video 命中、.detmain-navs 有 17 个 nodeId 链接且当前项带 class=\"on\"、学习记录表 7 列与 fetchProgress() 的列位假设一致。门户层改用 /static/school/<theme>/ 主题目录，并新增 /user/course?courseId= 与 /user/course/chapter?courseId= 两个路由。公开课/试看走 /node?courseId=&nodeId=，只加载 /static/home/js/video.js，不产生学时，不要当作可刷课程。注意：播放页明文禁止多窗口并行刷课，服务端有会话级检测。"
+}

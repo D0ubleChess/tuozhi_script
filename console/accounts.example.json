@@ -1,0 +1,47 @@
+{
+  "_note": "首次启动会把本文件复制到用户数据目录（app.getPath('userData')）作为初始配置。仓库里只有这份示例，真实账号信息不要提交。",
+  "version": 1,
+  "accounts": [
+    {
+      "id": "demo-account-1",
+      "name": "示例账号 1",
+      "pluginId": "tuozhi-tuozhikj",
+      "partition": "persist:acct-demo-account-1",
+      "startUrl": "https://{{school}}.tuozhikj.com/",
+      "toggles": {
+        "autoStart": true,
+        "mute": true,
+        "speed": 1,
+        "autoNext": true,
+        "solveCaptcha": true,
+        "ocrMode": "auto"
+      }
+    },
+    {
+      "id": "demo-account-2",
+      "name": "示例账号 2（通用档）",
+      "pluginId": "generic-video",
+      "partition": "persist:acct-demo-account-2",
+      "startUrl": "https://example.invalid/course",
+      "toggles": {
+        "idleTimeout": 15,
+        "muteOnHide": true
+      }
+    },
+    {
+      "id": "demo-account-3",
+      "name": "示例账号 3（同源白牌部署）",
+      "pluginId": "xinghan-course",
+      "partition": "persist:acct-demo-account-3",
+      "startUrl": "https://{{school}}.xinghanjjkj.com/",
+      "toggles": {
+        "autoStart": true,
+        "mute": true,
+        "speed": 1,
+        "autoNext": true,
+        "solveCaptcha": true,
+        "ocrMode": "auto"
+      }
+    }
+  ]
+}

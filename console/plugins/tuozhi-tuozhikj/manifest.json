@@ -1,0 +1,203 @@
+{
+  "apiVersion": 1,
+  "id": "tuozhi-tuozhikj",
+  "name": "拓知课堂",
+  "version": "1.0.0",
+  "description": "章节串行解锁式网课平台。原生 <video> 直链播放，学时按会话累计上报，播放中可能出现字符型图片验证码。",
+  "match": [
+    "https://*.tuozhikj.com/*"
+  ],
+  "startUrl": "https://{{school}}.tuozhikj.com/",
+  "driver": "driver.js",
+  "engine": "engine.js",
+  "extends": null,
+  "capabilities": {
+    "autoPlay": true,
+    "autoNext": true,
+    "progressReport": true,
+    "autoLogin": true,
+    "captcha": ["image"],
+    "courseDiscovery": true
+  },
+  "toggles": [
+    {
+      "key": "autoStart",
+      "type": "boolean",
+      "label": "进播放页自动开播",
+      "help": "打开章节后无需手动点播放。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "mute",
+      "type": "boolean",
+      "label": "静音播放",
+      "help": "后台无感播放，不打扰其他声音。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "speed",
+      "type": "number",
+      "label": "播放倍速",
+      "default": 1,
+      "group": "播放",
+      "risk": "none",
+      "minimum": 1,
+      "maximum": 4,
+      "step": 0.25
+    },
+    {
+      "key": "autoNext",
+      "type": "boolean",
+      "label": "自动下一节",
+      "help": "服务端串行解锁：必须等本节被判定学完，提前跳会返回「尚未解锁」。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "keepPlaying",
+      "type": "boolean",
+      "label": "被暂停后自动恢复",
+      "help": "如果你会主动暂停看别的内容，关掉这项，否则脚本会跟你抢控制权。",
+      "default": true,
+      "group": "播放",
+      "risk": "low"
+    },
+    {
+      "key": "fixStudyTime",
+      "type": "boolean",
+      "label": "纠正浏览器节流",
+      "help": "窗口切到后台时浏览器会压低定时器频率，导致上报学时偏少，该项按真实播放时间补偿。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "fastMode",
+      "type": "boolean",
+      "label": "按视频进度上报",
+      "help": "不再报本次会话真实秒数，而是报 max(真实秒数, 当前进度)。断点续播时等于把已看过的进度再存一次，服务端累计会快于实际，比默认模式更容易被规则命中。",
+      "default": false,
+      "group": "播放",
+      "risk": "high"
+    },
+    {
+      "key": "solveCaptcha",
+      "type": "boolean",
+      "label": "自动识别验证码",
+      "default": true,
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "loginAutoSubmit",
+      "type": "boolean",
+      "label": "登录页自动提交",
+      "help": "识别后自动点登录。站点自己的「保持登录」会回填凭据。",
+      "default": true,
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "ocrMode",
+      "type": "enum",
+      "label": "识别方式",
+      "help": "auto = 本地优先，失败回落大模型。",
+      "default": "auto",
+      "group": "验证码",
+      "risk": "none",
+      "options": [
+        { "value": "local", "label": "仅本地 OCR" },
+        { "value": "auto", "label": "本地优先 → 回落大模型" },
+        { "value": "llm", "label": "仅大模型" }
+      ]
+    },
+    {
+      "key": "ocrLocalUrl",
+      "type": "string",
+      "label": "本地 OCR 地址",
+      "default": "http://127.0.0.1:8000/ocr",
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "ocrLocalToken",
+      "type": "secret",
+      "label": "本地 OCR Token",
+      "help": "可选，与本地服务的 TZH_OCR_TOKEN 对应。",
+      "default": "",
+      "group": "验证码",
+      "risk": "none",
+      "secret": true
+    },
+    {
+      "key": "ocrBase",
+      "type": "string",
+      "label": "大模型接口地址",
+      "default": "",
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "ocrKey",
+      "type": "secret",
+      "label": "大模型 API Key",
+      "default": "",
+      "group": "验证码",
+      "risk": "none",
+      "secret": true
+    },
+    {
+      "key": "ocrModel",
+      "type": "string",
+      "label": "大模型名称",
+      "default": "",
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "ocrStyle",
+      "type": "enum",
+      "label": "接口形态",
+      "default": "chat",
+      "group": "验证码",
+      "risk": "none",
+      "options": [
+        { "value": "chat", "label": "chat/completions" },
+        { "value": "responses", "label": "responses" }
+      ]
+    },
+    {
+      "key": "ocrCharsetFix",
+      "type": "boolean",
+      "label": "字符集校正",
+      "help": "该平台已确认排除字符 0 I L O，模型却最爱把 Q 认成它们。校正后样本内全对率 85.0% → 93.3%（60 张，无独立留出集，不等于长期保证）。",
+      "default": true,
+      "group": "验证码",
+      "risk": "none"
+    },
+    {
+      "key": "autoEscape",
+      "type": "boolean",
+      "label": "点选验证码自动跳过",
+      "help": "针对第三方点选组件图片加载不出来的情况。该第三方服务已下线，实测从未被站点触发，保留为逃生舱。",
+      "default": true,
+      "group": "高级",
+      "risk": "low"
+    },
+    {
+      "key": "mouseForge",
+      "type": "boolean",
+      "label": "模拟人类鼠标轨迹",
+      "help": "对抗 /service/mouse_log 埋点。该埋点的前端调用在线上脚本里是注释掉的，后端已部署但报错。",
+      "default": true,
+      "group": "高级",
+      "risk": "low"
+    }
+  ],
+  "notes": "驱动即现有的 tuozhi-course-helper.user.js 去掉 Tampermonkey 专有 API 后的版本；平台内部细节见 docs/CONSOLE.md 附录。"
+}

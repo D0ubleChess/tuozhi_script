@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+/**
+ * 从用户脚本生成控制台引擎：tuozhi-course-helper.user.js → plugins/tuozhi-tuozhikj/engine.js
+ *
+ * 为什么用生成而不是手写第二份：引擎是那份被 88 条 e2e 断言覆盖过的代码，
+ * 复制一份出来就立刻开始漂移，而且漂移不会有任何测试报警。
+ *
+ * 生成物**不入库**（见 console/.gitignore），由 prestart / prebuild 自动产出。
+ * 这样既没有"克隆后跑不起来"的摩擦，也不存在"有人手改了产物"的漂移。
+ *
+ * 转换只有三件事：
+ *   1. 剥掉 ==UserScript== 元数据头
+ *   2. 补 GM_* 垫片（脚本只用到 4 个）
+ *   3. 输出附带构建指纹，便于排查"跑的是哪一版"
+ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+
+const ROOT = path.resolve(__dirname, '..', '..');            // tuozhi-course-helper/
+const SOURCE = path.join(ROOT, 'tuozhi-course-helper.user.js');
+const OUT_DIR = path.join(ROOT, 'console', 'plugins', 'tuozhi-tuozhikj');
+const OUT = path.join(OUT_DIR, 'engine.js');
+
+const REQUIRED_GM = ['GM_getValue', 'GM_setValue', 'GM_registerMenuCommand', 'GM_xmlhttpRequest'];
+
+const PRELUDE = `/* 自动生成，勿手改。源：tuozhi-course-helper.user.js
+ * 由 console/tools/build-engine.cjs 生成。
+ *
+ * 垫片必须同步可读：脚本顶部是 Object.assign({}, DEFAULTS, gmGet(LS_KEY, {}))，
+ * 而主进程无法在页面脚本执行前同步返回 IPC。所以配置由注入方预先烘焙进
+ * window.__cphStore，读走快照，写异步回传主进程（write-through）。
+ */
+(function () {
+    'use strict';
+
+    var W = typeof window !== 'undefined' ? window : this;
+    var store = (W.__cphStore = W.__cphStore || Object.create(null));
+
+    function bridge() { return W.__cphHost || null; }
+
+    W.GM_getValue = function (key, dflt) {
+        return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : dflt;
+    };
+
+    W.GM_setValue = function (key, value) {
+        store[key] = value;
+        var b = bridge();
+        if (b && b.store && typeof b.store.set === 'function') {
+            try { b.store.set(key, value); } catch (_) { /* 主进程断开不影响页面继续跑 */ }
+        }
+    };
+
+    // 控制台的开关 UI 取代了 Tampermonkey 的菜单，注册即忽略。
+    W.GM_registerMenuCommand = function () { };
+
+    /**
+     * 不映射成页面 fetch：页面源请求 127.0.0.1 会撞 CORS，而且会把 API Key 摊在页面上下文里。
+     * 经桥接走主进程，无 CORS，Key 只在主进程内存。
+     * 返回值必须同步给出 { abort } —— 调用方依赖它取消在途请求。
+     */
+    W.GM_xmlhttpRequest = function (opts) {
+        var cancelled = false;
+        var b = bridge();
+        if (!b || !b.httpRequest || typeof b.httpRequest !== 'function') {
+            setTimeout(function () {
+                if (!cancelled && opts && typeof opts.onerror === 'function') opts.onerror(new Error('bridge-unavailable'));
+            }, 0);
+            return { abort: function () { cancelled = true; } };
+        }
+        try {
+            b.httpRequest({
+                method: opts.method || 'GET',
+                url: opts.url,
+                headers: opts.headers || {},
+                data: opts.data,
+                timeout: opts.timeout
+            }).then(function (r) {
+                if (cancelled) return;
+                if (opts && typeof opts.onload === 'function') opts.onload({ status: r.status, responseText: r.body, response: r.body });
+            }, function (e) {
+                if (cancelled) return;
+                if (e && e.timeoutFlag) { if (opts.ontimeout) opts.ontimeout(); }
+                else if (opts && typeof opts.onerror === 'function') opts.onerror(e);
+            });
+        } catch (e) {
+            setTimeout(function () { if (!cancelled && opts && opts.onerror) opts.onerror(e); }, 0);
+        }
+        return { abort: function () { cancelled = true; } };
+    };
+})();
+`;
+
+function stripHeader(text) {
+    const start = text.indexOf('// ==UserScript==');
+    if (start < 0) throw new Error('源文件缺少 ==UserScript== 元数据头');
+    const endMarker = '// ==/UserScript==';
+    const end = text.indexOf(endMarker);
+    if (end < 0) throw new Error('源文件的 ==UserScript== 头没有闭合');
+    const header = text.slice(start, end + endMarker.length);
+    return { header, body: text.slice(end + endMarker.length) };
+}
+
+function readMeta(header) {
+    const pick = re => { const m = header.match(re); return m ? m[1].trim() : null; };
+    return {
+        version: pick(/\/\/\s*@version\s+(\S+)/),
+        match: [...header.matchAll(/\/\/\s*@match\s+(\S+)/g)].map(m => m[1]),
+        runAt: pick(/\/\/\s*@run-at\s+(\S+)/),
+        grants: [...header.matchAll(/\/\/\s*@grant\s+(\S+)/g)].map(m => m[1])
+    };
+}
+
+function build() {
+    if (!fs.existsSync(SOURCE)) throw new Error('找不到源文件：' + SOURCE);
+    const raw = fs.readFileSync(SOURCE, 'utf8');
+    const { header, body } = stripHeader(raw);
+    const meta = readMeta(header);
+
+    if (!meta.version) throw new Error('源文件缺少 @version');
+    if (meta.runAt !== 'document-start') {
+        // 引擎依赖在 DOM 就绪前挂上监听，注入时机的承诺在控制台一侧，这里只做提示。
+        console.warn('注意：源文件 @run-at 不是 document-start（实际 ' + meta.runAt + '）');
+    }
+    for (const gm of meta.grants) {
+        if (!REQUIRED_GM.includes(gm)) throw new Error('源文件新增了未被垫片覆盖的 @grant：' + gm);
+    }
+
+    const fingerprint = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12);
+    const banner = `/* @generated by console/tools/build-engine.cjs
+ * @source tuozhi-course-helper.user.js
+ * @source-version ${meta.version}
+ * @source-sha256 ${fingerprint}
+ * @generated-at (runtime) */
+`;
+
+    const out = banner + PRELUDE + '\n' + body.trimStart() + '\n';
+    return { out, meta, fingerprint };
+}
+
+function main() {
+    const { out, meta, fingerprint } = build();
+
+    // 生成物必须在语法上直接可跑，否则问题会推迟到某个平台上才暴露。
+    // node --check 只认 .js 后缀，所以临时文件也必须是 .js（写成 .tmp 会报 ERR_UNKNOWN_FILE_EXTENSION）。
+    const tmp = path.join(OUT_DIR, '.engine-check.js');
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    fs.writeFileSync(tmp, out, 'utf8');
+    const check = spawnSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
+    fs.rmSync(tmp, { force: true });
+    if (check.status !== 0) {
+        throw new Error('生成物语法检查失败：\n' + check.stderr.toString());
+    }
+    // 自检：三个不该出现的串
+    if (out.includes('// ==UserScript==')) throw new Error('生成物仍含 ==UserScript== 头');
+    if (!out.includes("const VERSION = '" + meta.version + "'")) {
+        throw new Error('生成物里找不到与 @version 一致的 runtime VERSION');
+    }
+    for (const gm of ['GM_getValue', 'GM_setValue', 'GM_registerMenuCommand', 'GM_xmlhttpRequest']) {
+        if (!out.includes('W.' + gm + ' =')) throw new Error('生成物缺少垫片：' + gm);
+    }
+
+    fs.writeFileSync(OUT, out, 'utf8');
+    const bytes = Buffer.byteLength(out, 'utf8');
+    console.log(`engine.js 已生成：${path.relative(ROOT, OUT)}`);
+    console.log(`  源版本 ${meta.version}  sha256:${fingerprint}  ${bytes} 字节`);
+    console.log(`  match ${meta.match.join(', ')}`);
+}
+
+if (require.main === module) {
+    try { main(); } catch (e) {
+        console.error('构建失败：' + e.message);
+        process.exit(1);
+    }
+}
+
+module.exports = { build, stripHeader, readMeta, PRELUDE, REQUIRED_GM, OUT, SOURCE };

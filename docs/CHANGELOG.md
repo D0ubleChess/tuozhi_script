@@ -10,6 +10,63 @@
 
 ---
 
+## [1.4.1]
+
+### 修复
+
+- **学习记录读取（同源白牌部署）**：新租户把记录表改成了 AJAX JSON
+  （`GET /user/study_record.json?courseId=`），服务端直出的 `<table>` 只是空壳。
+  旧实现只解析 HTML 表格，必然返回空 → 面板「查询」显示「读不到学习记录」、
+  `command('discoverCourses')` 返回 `no-progress`。
+  - 新增 JSON 优先路径，字段映射：`duration` = 已累计秒数、`videoDuration` = 视频总长（HH:MM:SS）、
+    `state` 去掉 HTML 标签后判定「已学 / 未学完 / 未学」
+  - 保留原 HTML 表格解析作为旧站兜底
+- **OCR 服务 Origin 白名单**：默认后缀只含 `tuozhikj.com`，同源白牌域名请求返回 403。
+  补上 `xinghanjjkj.com`（`TZH_OCR_ORIGIN_SUFFIXES` 仍可覆盖）
+
+### 测试
+
+- `test/e2e-xinghan.js` 扩到 21 项：新增 JSON 记录解析、剩余秒数计算、HTML 标签剥离、旧站空壳表格兜底
+- `test/test_ocr_server.py` 增加新租户域名的正/负例
+
+---
+
+## [1.4.0]
+
+### 新增
+
+- **控制台接口**（`__tzh.applyConfig` / `__tzh.command`）
+  - `applyConfig(patch)`：白名单键、逐键类型校验、写入 `CFG` 后调 `saveCfg()` + `onCfgChange()`
+  - `command('next' | 'discoverCourses' | 'solveCaptcha')`：受控动作，不接受任意表达式
+  - 这两个钩子解决了一个既有缺陷：`CFG` 是启动时的闭包副本，往存储写配置**不会**影响运行中的实例
+
+### 变更
+
+- 播放页 URL 改为按当前路由推导（`playerUrl()`），不再硬编码 `/user/node?nodeId=`
+  - 已选课程仍是 `/user/node`；同源白牌部署若把播放页挂在别的路径下可自动跟随
+- `@match` 增加 `https://*.xinghanjjkj.com/*`，覆盖同源白牌部署
+- `findNextNode()` 的章节页兜底增加 `/user/course/chapter?courseId=` 路由
+
+### 修复
+
+- `nodeIdFromUrl()` 现在只在学时播放页解析 `nodeId`
+  - 同源白牌部署另有公开课 `/node?courseId=&nodeId=`，同样带 `nodeId` 但**不产生任何学时**；
+    此前会被当成可记录章节显示在面板上
+
+### 测试
+
+- 新增 `test/e2e-xinghan.js`（13 项）：按新租户真实 DOM 结构验证
+  `courseIdOf()` 的 `input[name=courseId]` 兜底、`findNextNode()` 的 `.detmain-navlist > .item` 兄弟路径、
+  最后一节判定、公开课路由不被误判为学时页
+
+### 说明
+
+- 反作弊相关的 `code + tw` 标记（真人鼠标按下才发送 `_` 后缀）**无需改动**：
+  现有实现在填值前已派发 `mousedown`，jQuery 的 `mousedown` 处理器不检查 `isTrusted`
+- 隐蔽的诱饵输入框（`display:none`）未被写入，不存在 honeypot 触发风险
+
+---
+
 ## [1.3.0]
 
 ### 新增

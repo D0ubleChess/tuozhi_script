@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LaochenFEIZHAI/tuozhi_script/console/plugins/manifest.schema.json",
+  "title": "Console Platform Plugin Manifest",
+  "description": "一个平台插件的清单。插件目录下必须存在 manifest.json；driver 字段指向同目录下的页面驱动脚本（可选）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "id", "name", "version", "match"],
+  "properties": {
+    "apiVersion": {
+      "const": 1,
+      "description": "插件契约版本。控制台只加载与自身支持范围相交的版本，不兼容的直接拒绝并给出可见错误。"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+      "description": "全局唯一 slug，同时是目录名。一经发布不可更改，账号数据靠它做外键。"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "展示名，允许中文。改动无副作用。"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "插件自身语义化版本。"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 280
+    },
+    "match": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "URL 匹配模式，语法 {scheme}://{host}/{path}，host 支持 * 前缀通配。控制台在注入驱动前逐条校验当前 URL，不匹配就不注入。"
+    },
+    "startUrl": {
+      "type": "string",
+      "description": "新账号添加时的默认入口地址。允许 {{school}} 这类占位符，由账号配置填充；缺占位符时账号表单要求手填。"
+    },
+    "driver": {
+      "type": ["string", "null"],
+      "description": "同目录下的页面驱动文件名，必须落在插件目录内且以 .js 结尾。null 表示走通用模式：只做账号隔离与页面嵌入，看板靠 <video> 元素被动嗅探，不参与任何自动操作。"
+    },
+    "engine": {
+      "type": ["string", "null"],
+      "description": "可选。同目录下的引擎脚本文件名，由构建从既有用户脚本生成（构建产物，不手改）。注入顺序为 engine → driver：引擎做站点相关的实事并暴露自己的全局，driver 只负责把该全局翻译成 __cph 契约。声明 engine 时 driver 必须是手写的适配层而非构建产物。"
+    },
+    "extends": {
+      "type": ["string", "null"],
+      "description": "继承另一个插件的 driver 与 toggles 默认值，只覆盖本清单中显式出现的字段。用于「同一厂商、不同学校域名」这类实例型插件，避免复制驱动代码。"
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "插件声明的能力位。控制台的看板与按钮按这里渲染，未声明的一律不显示，避免出现点了没反应的控件。",
+      "properties": {
+        "autoPlay": { "type": "boolean", "default": false, "description": "能自动开播" },
+        "autoNext": { "type": "boolean", "default": false, "description": "能自动切下一节" },
+        "progressReport": { "type": "boolean", "default": false, "description": "能上报学习进度（否则看板只能显示本地播放时长）" },
+        "autoLogin": { "type": "boolean", "default": false, "description": "能在登录页代填/代提" },
+        "captcha": {
+          "type": "array",
+          "items": { "enum": ["image", "click", "slider"] },
+          "default": [],
+          "description": "能处理的验证码形态。image=字符型图片码，click=点选，slider=滑块。"
+        },
+        "courseDiscovery": { "type": "boolean", "default": false, "description": "能枚举课程与章节，看板才能按课程维度聚合" }
+      }
+    },
+    "toggles": {
+      "type": "array",
+      "description": "账号级功能开关的声明。控制台按此渲染表单，不认识的平台不需要改控制台代码。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "type", "label"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,47}$",
+            "description": "配置键名，直接对应驱动的 CFG。"
+          },
+          "type": { "enum": ["boolean", "number", "string", "enum", "secret"] },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "help": { "type": "string", "maxLength": 200, "description": "表单下方的说明文字，可用于标注风险项。" },
+          "default": {},
+          "group": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "表单分组标题，如「播放」「验证码」「高级」。同名归组，顺序取首次出现顺序。"
+          },
+          "risk": {
+            "enum": ["none", "low", "high"],
+            "default": "none",
+            "description": "high 会在开关旁显示风险标记，并在首次开启时二次确认。"
+          },
+          "secret": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 表示该值走 OS 级加密存储（Electron safeStorage），不写进 accounts.json 明文。"
+          },
+          "minimum": { "type": "number" },
+          "maximum": { "type": "number" },
+          "step": { "type": "number" },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "label"],
+              "properties": {
+                "value": { "type": ["string", "number"] },
+                "label": { "type": "string" }
+              }
+            },
+            "description": "type=enum 时的候选值。"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "给维护者看的备注，不在界面展示。"
+    }
+  }
+}
