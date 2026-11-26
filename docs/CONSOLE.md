@@ -379,7 +379,9 @@ console/
 `src/preload/{shell,account}.js`、`src/shell/{index.html,app.js,styles.css}`，
 并全部接入 `npm run verify`。`engine.js` 由 `prestart` 自动生成，不入库。
 
-### 7.2 对现有 `hosted/` 的处置
+### 7.2 对早期 `hosted/` 实验的处置
+
+> `hosted/` 只存在于 `feat/headless-multi-account` 分支，未合入主线。下表记录的是当时的取舍，供追溯。
 
 | 文件 | 处置 | 理由 |
 |---|---|---|
