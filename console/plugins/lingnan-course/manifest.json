@@ -1,0 +1,23 @@
+{
+  "apiVersion": 1,
+  "id": "lingnan-course",
+  "name": "同源白牌（lingnankeji）",
+  "version": "1.0.0",
+  "description": "与拓知课堂同源的白牌部署：同一套播放器、学时上报与反作弊逻辑，仅租户域名与门户模板不同。本插件继承拓知驱动，不复制代码。",
+  "match": [
+    "https://*.lingnankeji.com/*"
+  ],
+  "startUrl": "https://{{school}}.lingnankeji.com/",
+  "extends": "tuozhi-tuozhikj",
+  "capabilities": {
+    "autoPlay": true,
+    "autoNext": true,
+    "progressReport": true,
+    "autoLogin": true,
+    "captcha": [
+      "image"
+    ],
+    "courseDiscovery": true
+  },
+  "notes": "由使用者确认与拓知课堂为同一套系统、可直接复用现有驱动；**尚未做静态资源哈希比对，也未真机实测**。首次使用建议先打开一节课，确认播放页有 #videoContent video、#study-state 与 .detmain-navs（与父级一致）后再长期挂机。"
+}

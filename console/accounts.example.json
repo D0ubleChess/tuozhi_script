@@ -42,6 +42,21 @@
         "solveCaptcha": true,
         "ocrMode": "auto"
       }
+    },
+    {
+      "id": "demo-account-4",
+      "name": "示例账号 4（同源白牌部署 · lingnankeji）",
+      "pluginId": "lingnan-course",
+      "partition": "persist:acct-demo-account-4",
+      "startUrl": "https://{{school}}.lingnankeji.com/",
+      "toggles": {
+        "autoStart": true,
+        "mute": true,
+        "speed": 1,
+        "autoNext": true,
+        "solveCaptcha": true,
+        "ocrMode": "auto"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "tuozhi-course-helper",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Userscript with offline regression and a loopback OCR adapter",
   "engines": {

@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         拓知课堂 · 网课助手（无感播放 / 自动下一集 / 验证码识别）
 // @namespace    https://github.com/LaochenFEIZHAI/tuozhi_script
-// @version      1.4.1
+// @version      1.4.2
 // @description  无感后台播放、自动切换下一集、自动识别并填入验证码（图片验证码 + 点选验证码）。进入播放页点右下角开关激活。
 // @author       you
 // @match        https://*.tuozhikj.com/*
 // @match        https://*.xinghanjjkj.com/*
+// @match        https://*.lingnankeji.com/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
@@ -39,7 +40,7 @@
     const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
     const D = W.document;
 
-    const VERSION = '1.4.1';
+    const VERSION = '1.4.2';
     const NS = 'tzh';
     const LS_KEY = NS + '_cfg_v1';
     const LS_NODES = NS + '_nodes_v1';

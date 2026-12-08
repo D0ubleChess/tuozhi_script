@@ -4,7 +4,7 @@
 | --- | --- |
 | 交付版本 | **1.2.0** |
 | 交付形态 | Tampermonkey 用户脚本（单文件）+ 本地 OCR 服务 + 测试与评估工具 |
-| 目标站点 | `*.tuozhikj.com`（子域因校而异，脚本用通配匹配） |
+| 目标站点 | `*.tuozhikj.com` / `*.xinghanjjkj.com` / `*.lingnankeji.com`（同一套系统，子域因校而异，脚本用通配匹配） |
 | 文档状态 | 与仓库当前代码一致，所有数字均可复现 |
 
 > 本文档描述**实际交付的代码**，不是设计意图。凡标注「实测」的结论都由仓库内脚本复现；凡标注「推断」的都写明了依据与不确定性。
@@ -113,7 +113,7 @@ Sample capture: <项目目录>/tools/captcha-samples/collected
 | --- | --- | --- |
 | `TZH_OCR_TOKEN` | 开启本地鉴权，客户端需在面板填同一串 | 空（不鉴权） |
 | `TZH_OCR_ORIGINS` | 追加允许的精确 Origin，逗号分隔 | 空 |
-| `TZH_OCR_ORIGIN_SUFFIXES` | 追加允许的域后缀，逗号分隔 | `tuozhikj.com`（放行其全部子域） |
+| `TZH_OCR_ORIGIN_SUFFIXES` | 追加允许的域后缀，逗号分隔 | `tuozhikj.com`、`xinghanjjkj.com`、`lingnankeji.com`（各放行其全部子域） |
 | `TZH_SAMPLE_DIR` | 样本落盘目录 | `tools/captcha-samples/collected` |
 
 服务只监听 `127.0.0.1`，校验 Host 头、限制请求体积与图片像素、拒绝未知 Origin。

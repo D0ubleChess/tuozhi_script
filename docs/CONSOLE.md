@@ -91,6 +91,10 @@
 `/static/user/js/video.js`、`/static/user/css/style.css`、`/static/home/js/video.js`
 三份文件在两个租户上**字节级同哈希**。完整探测报告见 [PLATFORM-DIFF.md](PLATFORM-DIFF.md)。
 
+`lingnan-course` 同样继承 `tuozhi-tuozhikj`，匹配 `https://*.lingnankeji.com/*`。
+这一条**由使用者确认同属一套系统，尚未做哈希比对与真机实测** —— 定位是"先能跑起来"，不是"已验证"。
+首次使用请先人工看一节：播放页出现 `#videoContent video`、`#study-state`、`.detmain-navs` 即与父级一致。
+
 继承有一个必须守住的细节：**驱动/引擎文件属于声明它的那个插件**。内部保存 `{ file, dir }`
 引用而不是裸文件名 —— 否则子插件会到自己的目录里去找父插件的文件，必然 ENOENT。
 同理，驱动不能写死 `id`，身份由注入方通过 `window.__cphPlugin` 传入，否则子插件会在事件与日志里冒充父插件。
@@ -105,6 +109,8 @@ console/plugins/
     driver.js
   generic-video/              通用兜底（档 3）
     manifest.json
+  xinghan-course/             实例型（档 2）：已验证的同源白牌
+  lingnan-course/             实例型（档 2）：同源白牌，未实测
   <school-b-instance>/        实例型（档 2），示例：
     manifest.json             { "extends": "tuozhi-tuozhikj", "match": [...] }
 ```
@@ -358,6 +364,7 @@ console/
       driver.js                                 手写，__cph 适配层
       engine.js                                 构建产物，由用户脚本生成
     xinghan-course/manifest.json                实例型：同源白牌，只写 match + extends
+    lingnan-course/manifest.json                实例型：同源白牌（未实测），只写 match + extends
     generic-video/manifest.json                 兜底档
   tools/
     validate-plugins.cjs                        清单契约校验（零依赖）
@@ -374,7 +381,7 @@ console/
 .github/workflows/build.yml                   三平台 CI 矩阵
 ```
 
-已落地（步骤 1–6）：`manifest.schema.json`、两个 `manifest.json`、`tuozhi-tuozhikj/driver.js`、
+已落地（步骤 1–6）：`manifest.schema.json`、各插件的 `manifest.json`、`tuozhi-tuozhikj/driver.js`、
 `tools/{validate,build}-*.cjs`、`src/main/{index,window-manager,layout,plugin-registry,match,injector,net-policy}.js`、
 `src/preload/{shell,account}.js`、`src/shell/{index.html,app.js,styles.css}`，
 并全部接入 `npm run verify`。`engine.js` 由 `prestart` 自动生成，不入库。

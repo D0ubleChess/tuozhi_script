@@ -12,6 +12,13 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **新增同源白牌域名 `*.lingnankeji.com` 的适配**（v1.4.2）：用户脚本 `@match` 增加该域名；
+  控制台新增实例型插件 `lingnan-course`（`extends: tuozhi-tuozhikj`，只写 `match` + `startUrl`，不复制驱动）；
+  本地 OCR 的 Origin 白名单默认后缀同步增加 `lingnankeji.com`。
+  说明：该租户**由使用者确认同属一套系统，尚未做静态资源哈希比对与真机实测**，详见 `docs/PLATFORM-DIFF.md` §0。
+
 ### 工具链
 
 - 新增 **Windows 一键环境脚本**：`tools/setup-env.ps1`（+ `.bat` 双击壳）、`tools/start-ocr.ps1`（+ `.bat`）。

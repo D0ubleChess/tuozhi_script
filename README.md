@@ -1,6 +1,6 @@
 # 拓知课堂 · 网课助手（Tampermonkey 油猴脚本）
 
-针对 `*.tuozhikj.com`（某高校在线课程平台）的网课辅助脚本。
+针对 `*.tuozhikj.com`、`*.xinghanjjkj.com`、`*.lingnankeji.com`（同一套在线课程系统的不同运营方域名）的网课辅助脚本。
 
 **功能**
 
@@ -172,7 +172,7 @@ tools\start-ocr.bat                  :: 每次用：启动服务（保持窗口�
 
 服务就绪时会打印 `Local OCR ready: http://127.0.0.1:8000/ocr`。
 
-服务只监听 `127.0.0.1`，校验 Host、限制请求体积与图片像素，并只对 `*.tuozhikj.com` 放行 CORS。可选加一道本地 token：
+服务只监听 `127.0.0.1`，校验 Host、限制请求体积与图片像素，并只对已适配的运营方域名（`*.tuozhikj.com` / `*.xinghanjjkj.com` / `*.lingnankeji.com`）放行 CORS。可选加一道本地 token：
 
 ```bash
 TZH_OCR_TOKEN=<随便一串本地口令> python3 tools/ocr-server.py

@@ -28,7 +28,7 @@ MAX_IMAGE_BYTES = 1024 * 1024
 MAX_PIXELS = 2_000_000
 # Origin 白名单：默认放行同源白牌部署的域名族（各校子域前缀不同，不写死）。
 # 这些是运营方域名，不是学校子域；新增一个白牌部署时在这里加一条即可。
-DEFAULT_ORIGIN_SUFFIXES = ('tuozhikj.com', 'xinghanjjkj.com')
+DEFAULT_ORIGIN_SUFFIXES = ('tuozhikj.com', 'xinghanjjkj.com', 'lingnankeji.com')
 # 验证码样本采集（开发调试）：只在客户端开关打开时才会收到请求
 SAMPLE_DIR = Path(os.environ.get('TZH_SAMPLE_DIR')
                   or (Path(__file__).resolve().parent / 'captcha-samples' / 'collected'))
