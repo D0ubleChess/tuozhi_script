@@ -57,3 +57,9 @@ if (fs.existsSync(pluginsDir)) {
   const result = spawnSync(process.execPath, [path.join(root, 'console', 'tools', 'validate-plugins.cjs')], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status || 1);
 }
+
+/* Windows 一键脚本：BOM / CRLF / 括号平衡 / 默认镜像地址。见 tools/check-windows-scripts.cjs。 */
+{
+  const result = spawnSync(process.execPath, [path.join(root, 'tools', 'check-windows-scripts.cjs')], { stdio: 'inherit' });
+  if (result.status !== 0) process.exit(result.status || 1);
+}

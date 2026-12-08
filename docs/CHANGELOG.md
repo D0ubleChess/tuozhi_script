@@ -10,6 +10,19 @@
 
 ---
 
+## [Unreleased]
+
+### 工具链
+
+- 新增 **Windows 一键环境脚本**：`tools/setup-env.ps1`（+ `.bat` 双击壳）、`tools/start-ocr.ps1`（+ `.bat`）。
+  默认国内镜像 —— npm `registry.npmmirror.com`、pip 清华 TUNA、Electron `npmmirror.com/mirrors/electron/`，
+  且**只写项目内的 `.npmrc` 与 `.venv\pip.ini`**，不改全局 npm / pip 配置；`-NoMirror` 可切回官方源，
+  `-WithConsole` 连同控制台依赖一起装。macOS / Linux 继续用 `tools/setup-ocr.sh` / `start-ocr.sh`。
+- `npm run check` 增加 `tools/check-windows-scripts.cjs`：校验 `.ps1` 的 UTF-8 BOM、`.bat` 不带 BOM、
+  CRLF 换行、括号 / 引号 / here-string 平衡，以及默认镜像地址没有被改回官方源。
+
+---
+
 ## [1.4.1]
 
 ### 修复

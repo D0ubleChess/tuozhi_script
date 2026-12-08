@@ -17,6 +17,9 @@ tools/captcha-samples/collected/
 !.env.example
 *.pem
 
+# Windows 一键脚本写出的项目级 npm 镜像配置（因人而异，不入库）
+.npmrc
+
 # 编辑器 / 系统
 .DS_Store
 Thumbs.db

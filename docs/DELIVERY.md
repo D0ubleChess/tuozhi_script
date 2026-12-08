@@ -20,8 +20,10 @@
 | `tuozhi-course-helper.user.js` | 98 KB | **唯一需要装进浏览器的文件**，安装产物 |
 | `tools/ocr-server.py` | 13 KB | 本地 OCR 服务（基于 ddddocr），可选但强烈推荐 |
 | `requirements.txt` | — | Python 依赖锁定 |
-| `tools/setup-ocr.sh` | — | **一键安装**：建 venv、装依赖、自检 |
-| `tools/start-ocr.sh` | — | **一键启动**：自动用 `.venv`，端口占用检测 |
+| `tools/setup-ocr.sh` | — | **一键安装**（macOS/Linux）：建 venv、装依赖、自检 |
+| `tools/start-ocr.sh` | — | **一键启动**（macOS/Linux）：自动用 `.venv`，端口占用检测 |
+| `tools/setup-env.ps1` / `.bat` | — | **一键安装**（Windows）：查 Node/Python、装依赖、自检，默认国内镜像 |
+| `tools/start-ocr.ps1` / `.bat` | — | **一键启动**（Windows）：自动用 `.venv`，端口占用检测 |
 
 ### 1.2 开发与验收
 
@@ -75,12 +77,18 @@
 ### 3.2 本地 OCR（推荐，可选）
 
 ```bash
-# 一键（推荐）：建 .venv + 装依赖 + 自检，实测约 65 秒
+# macOS / Linux —— 一键（推荐）：建 .venv + 装依赖 + 自检，实测约 65 秒
 bash tools/setup-ocr.sh
-
-# 启动（之后每次用它）
 bash tools/start-ocr.sh                     # 默认 8000，端口可传参
+
+# Windows —— 双击也可以，等价于下面两行
+tools\setup-env.bat
+tools\start-ocr.bat                         # 默认 8000，端口可传参
 ```
+
+Windows 脚本默认走国内镜像（npm `registry.npmmirror.com`、pip 清华 TUNA、Electron `npmmirror.com`），
+只写项目内 `.npmrc` 与 `.venv\pip.ini`，不改全局配置；`-NoMirror` 可切回官方源，
+`-WithConsole` 会连同控制台（Electron）依赖一起装。
 
 或者手动：
 

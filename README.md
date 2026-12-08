@@ -134,12 +134,37 @@ T -> 下  x1  → 剔掉非字母数字 → 3 个字符 → 无效 → 重试
 
 配合自动重试：**2 次内 99.56%，3 次内 99.97%**，这就是脱手了。
 
-**两步搞定**：
+**两步搞定（macOS / Linux）**：
 
 ```bash
 bash tools/setup-ocr.sh     # 一次性：建 .venv + 装依赖 + 自检（实测约 65 秒，约 350 MB）
 bash tools/start-ocr.sh     # 每次用：启动服务（保持终端开着）
 ```
+
+**Windows（一键脚本，Win10/11 自带的 PowerShell 5.1 即可）**：
+
+```bat
+tools\setup-env.bat                  :: 一次性：查 Node/Python + 装 npm 与 OCR 依赖 + 自检
+tools\setup-env.bat -WithConsole     :: 连同控制台（Electron）依赖一起装
+tools\setup-env.bat -NoMirror        :: 改用官方源（默认走国内镜像）
+tools\start-ocr.bat                  :: 每次用：启动服务（保持窗口开着）
+```
+
+默认即用国内镜像，且**只写项目内配置，不动你的全局设置**：
+
+| 生态 | 默认镜像 | 写入位置 |
+| --- | --- | --- |
+| npm | `https://registry.npmmirror.com` | 项目根 `.npmrc`（已 gitignore） |
+| pip | `https://pypi.tuna.tsinghua.edu.cn/simple` | `.venv\pip.ini` |
+| Electron | `https://npmmirror.com/mirrors/electron/` | 仅安装时设环境变量 |
+
+脚本还会：
+
+- 检查 Node.js ≥ 20、Python ≥ 3.9；缺失时用 `winget` 询问安装（加 `-Yes` 不询问）
+- 建 `.venv` 并装 `requirements.txt`（约 350 MB），最后自检 `ddddocr` 导入
+- 建好的 `.venv` 与 `setup-ocr.sh` 完全一致，两种方式可以混用
+
+> `.ps1` 是 UTF-8 **with BOM**。用记事本或别的编辑器改过之后，务必仍以 UTF-8 BOM 保存 —— PowerShell 5.1 对无 BOM 文件按 ANSI 解码，中文会变乱码甚至语法报错。`npm run check` 会自动检查这一点。
 
 然后面板 ⚙ → 识别方式选「本地优先 → 回落大模型」，地址保持默认 `http://127.0.0.1:8000/ocr`。
 
