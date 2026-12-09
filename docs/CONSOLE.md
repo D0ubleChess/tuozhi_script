@@ -95,6 +95,10 @@
 这一条**由使用者确认同属一套系统，尚未做哈希比对与真机实测** —— 定位是"先能跑起来"，不是"已验证"。
 首次使用请先人工看一节：播放页出现 `#videoContent video`、`#study-state`、`.detmain-navs` 即与父级一致。
 
+`haiqi-course` 是**另一套独立前端**（Vue 3 SPA），不是拓知系的白牌实例，不能 `extends`；
+它自带手写 `driver.js`，匹配 `https://*.haiqikeji.com/*`。探测结论、接口形状和未验证项
+见 [PLATFORM-HAIQI.md](PLATFORM-HAIQI.md)。
+
 继承有一个必须守住的细节：**驱动/引擎文件属于声明它的那个插件**。内部保存 `{ file, dir }`
 引用而不是裸文件名 —— 否则子插件会到自己的目录里去找父插件的文件，必然 ENOENT。
 同理，驱动不能写死 `id`，身份由注入方通过 `window.__cphPlugin` 传入，否则子插件会在事件与日志里冒充父插件。
@@ -111,6 +115,7 @@ console/plugins/
     manifest.json
   xinghan-course/             实例型（档 2）：已验证的同源白牌
   lingnan-course/             实例型（档 2）：同源白牌，未实测
+  haiqi-course/               引擎型（档 1）：独立前端（Vue 3 SPA），手写驱动
   <school-b-instance>/        实例型（档 2），示例：
     manifest.json             { "extends": "tuozhi-tuozhikj", "match": [...] }
 ```
@@ -365,6 +370,9 @@ console/
       engine.js                                 构建产物，由用户脚本生成
     xinghan-course/manifest.json                实例型：同源白牌，只写 match + extends
     lingnan-course/manifest.json                实例型：同源白牌（未实测），只写 match + extends
+    haiqi-course/                               独立前端（Vue 3 SPA），手写驱动
+      manifest.json
+      driver.js
     generic-video/manifest.json                 兜底档
   tools/
     validate-plugins.cjs                        清单契约校验（零依赖）
@@ -374,6 +382,7 @@ console/
     layout.test.cjs                             边界取整/夹紧/DPI 不放大
     net-policy.test.cjs                         出站策略
     inject-guard.test.cjs                       注入守卫（vm 里真跑）
+    haiqi-driver.test.cjs                       独立前端驱动契约（vm 里真跑）
     engine-build.test.cjs                       构建产物与垫片
     smoke-electron.cjs                          真实 Electron 注入冒烟（11 项）
     probe-electron.cjs                          最小探针，排障用

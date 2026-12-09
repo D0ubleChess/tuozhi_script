@@ -18,6 +18,13 @@
   控制台新增实例型插件 `lingnan-course`（`extends: tuozhi-tuozhikj`，只写 `match` + `startUrl`，不复制驱动）；
   本地 OCR 的 Origin 白名单默认后缀同步增加 `lingnankeji.com`。
   说明：该租户**由使用者确认同属一套系统，尚未做静态资源哈希比对与真机实测**，详见 `docs/PLATFORM-DIFF.md` §0。
+- **控制台新增独立前端插件 `haiqi-course`**：匹配 `https://*.haiqikeji.com/*`，手写 `driver.js`
+  （不继承拓知驱动）。支持自动开播/静音、自动切下一节（跳过考试节点与已完成节点）、
+  隐藏后恢复播放、课程与章节发现。站点自身用 `study_session_*` 上报学时，驱动不碰上报接口；
+  播放器强制 1x，故不提供倍速。探测结论与未验证项见 `docs/PLATFORM-HAIQI.md`；
+  已在登录后的真实 Chrome 页面注入驱动验证章节定位、手动/自动切节、自动开播与课程发现（见该文档 §8.1）。
+- **控制台接线修复**：账号 `toggles` 现在会作为初始配置注入驱动（此前只注入 `engineStore`，插件声明的开关不生效）；
+  账号视图增加 `backgroundThrottling: false`，避免看板隐藏视图时站点心跳/播放被浏览器节流。
 
 ### 工具链
 

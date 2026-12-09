@@ -1,0 +1,81 @@
+{
+  "apiVersion": 1,
+  "id": "haiqi-course",
+  "name": "海旗课堂（独立前端）",
+  "version": "1.0.0",
+  "description": "独立前端（Vue 3 SPA）的在线课程平台。站点自身用 study_session_* 接口上报学时；本插件负责自动开播、自动切下一节、跳过已完成和课程/章节发现，不复用其它平台的驱动。",
+  "match": [
+    "https://*.haiqikeji.com/*"
+  ],
+  "startUrl": "https://{{school}}.haiqikeji.com/student/home",
+  "driver": "driver.js",
+  "extends": null,
+  "capabilities": {
+    "autoPlay": true,
+    "autoNext": true,
+    "progressReport": true,
+    "autoLogin": false,
+    "captcha": [],
+    "courseDiscovery": true
+  },
+  "toggles": [
+    {
+      "key": "autoStart",
+      "type": "boolean",
+      "label": "进播放页自动开播",
+      "help": "打开章节后无需手动点播放。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "mute",
+      "type": "boolean",
+      "label": "静音播放",
+      "help": "后台无感播放，不打扰其他声音。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "autoNext",
+      "type": "boolean",
+      "label": "自动下一节",
+      "help": "视频结束后按课程目录顺序切到下一个视频节点；考试/作业节点会跳过。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "skipCompleted",
+      "type": "boolean",
+      "label": "跳过已完成",
+      "help": "自动切节时跳过服务端标记为 100% 的节点；当前正在看的这一节不受影响。",
+      "default": true,
+      "group": "播放",
+      "risk": "none"
+    },
+    {
+      "key": "keepPlaying",
+      "type": "boolean",
+      "label": "隐藏后自动恢复播放",
+      "help": "切回看板、页面进入后台时若被浏览器暂停，则尝试恢复。",
+      "default": true,
+      "group": "高级",
+      "risk": "low"
+    },
+    {
+      "key": "nextDelay",
+      "type": "number",
+      "label": "切节等待（秒）",
+      "help": "视频结束后等待多久再切下一节，给站点最后一次心跳留出时间。",
+      "default": 2,
+      "group": "高级",
+      "risk": "none",
+      "minimum": 0.5,
+      "maximum": 10,
+      "step": 0.5
+    }
+  ],
+  "notes": "2026-12 逆向：Vue 3 SPA，播放页 /student/course-study?id=<courseId>，章节接口 /api/user/yee_node_select，DOM 顺序与接口扁平顺序一致。原生 <video class=\"video-player\">，站点强制 1x（ratechange 重置），因此不提供倍速；学时由站点的 study_session_start/heartbeat/end 负责，驱动不碰上报接口。登录页有图片验证码，但控制台尚无凭据存储，故不声明 autoLogin。真实学校子域、账号 ID、课程/节点 ID 均未写入本文件。"
+}

@@ -57,6 +57,21 @@
         "solveCaptcha": true,
         "ocrMode": "auto"
       }
+    },
+    {
+      "id": "demo-account-5",
+      "name": "示例账号 5（独立前端 · haiqikeji）",
+      "pluginId": "haiqi-course",
+      "partition": "persist:acct-demo-account-5",
+      "startUrl": "https://{{school}}.haiqikeji.com/student/home",
+      "toggles": {
+        "autoStart": true,
+        "mute": true,
+        "autoNext": true,
+        "skipCompleted": true,
+        "keepPlaying": true,
+        "nextDelay": 2
+      }
     }
   ]
 }

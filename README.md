@@ -2,6 +2,9 @@
 
 针对 `*.tuozhikj.com`、`*.xinghanjjkj.com`、`*.lingnankeji.com`（同一套在线课程系统的不同运营方域名）的网课辅助脚本。
 
+> 控制台（Electron 版，`console/`）另支持一个**独立前端**平台 `*.haiqikeji.com`（Vue 3 SPA，与上面三者不同源）。
+> 该平台只通过控制台插件 `haiqi-course` 接入，**用户脚本不会注入该站**；探测结论与未验证项见 [docs/PLATFORM-HAIQI.md](docs/PLATFORM-HAIQI.md)。
+
 **功能**
 
 | 功能 | 说明 |

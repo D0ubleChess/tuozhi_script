@@ -146,7 +146,10 @@ async function openAccount(account) {
             const injector = new Injector(view.webContents, { degraded: DEBUG_PLUGIN });
             await injector.install({
                 patterns: plugin.match,
-                store: account.engineStore || {},
+                // 账号级开关（accounts.json 的 toggles）是驱动配置的初始值；
+                // engineStore 是运行期落盘值（GM_setValue / 将来 UI 写入），优先级更高。
+                // 两者合并后再注入，否则插件声明了 toggles 也不会生效。
+                store: Object.assign({}, account.toggles || {}, account.engineStore || {}),
                 // 身份必须由注入方告诉驱动：同一份驱动会被多个租户插件共用，
                 // 驱动里写死 id 会让子插件在日志和事件里冒充父插件。
                 pluginMeta: { id: plugin.id, version: plugin.version },
@@ -342,6 +345,20 @@ async function runSmokeChecks() {
             s && s.injector ? JSON.stringify(s.injector.status()) : 'no-injector');
     } else {
         check('示例账号里包含白牌部署账号', false, '未找到 pluginId=xinghan-course 的账号');
+    }
+
+    // 独立前端：手写 driver，无 engine，因此是 3 段注入（plugin/store/driver）。
+    const hq = list.find(a => a.pluginId === 'haiqi-course');
+    if (hq) {
+        const s = sessions.get(hq.id);
+        check('独立前端账号匹配到 haiqi-course', s && s.plugin && s.plugin.id === 'haiqi-course', s && s.plugin && s.plugin.id);
+        check('独立前端插件带 6 个开关', s && s.plugin && s.plugin._toggles.length === 6,
+            s && s.plugin ? String(s.plugin._toggles.length) : 'no-plugin');
+        check('独立前端账号注入 3 段脚本（plugin/store/driver）且无错误',
+            s && s.injector && s.injector.status().scriptCount === 3 && !s.injector.status().error,
+            s && s.injector ? JSON.stringify(s.injector.status()) : 'no-injector');
+    } else {
+        check('示例账号里包含独立前端账号', false, '未找到 pluginId=haiqi-course 的账号');
     }
 
     // 等 shell 用 getBoundingClientRect 上报内容区（它自己会 rAF + ResizeObserver）

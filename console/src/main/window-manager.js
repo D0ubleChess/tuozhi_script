@@ -86,7 +86,10 @@ class WindowManager {
                 preload: path.join(PRELOAD_DIR, 'account.js'),
                 contextIsolation: true,
                 nodeIntegration: false,
-                sandbox: true
+                sandbox: true,
+                // 看板模式会隐藏账号视图；默认节流会压低 requestAnimationFrame/定时器，
+                // 站点的 30s 心跳和播放状态都会受影响，所以账号视图必须关闭后台节流。
+                backgroundThrottling: false
             }
         });
         this.views.set(account.id, view);
